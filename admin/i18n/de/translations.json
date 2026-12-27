@@ -1,4 +1,6 @@
 {
-    "enableAutoDiscover": "Automatische Erkennung neuer Geräte",
-    "enableAutoSubscription": "Automatisches Abonnement für Events"
+	"enableAutoDiscover": "Automatische Erkennung neuer Geräte",
+	"enableAutoSubscription": "Automatisches Abonnement für Events",
+	"Schedule": "Zeitplan",
+	"CRON rule": "CRON-Regel"
 }

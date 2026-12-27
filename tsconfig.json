@@ -1,0 +1,22 @@
+// Root tsconfig to set the settings and power editor support for all TS files
+{
+	"extends": "@tsconfig/node22/tsconfig.json",
+	"compilerOptions": {
+		// do not compile anything, this file is just to configure type checking
+		"noEmit": true,
+
+		// check JS files
+		"allowJs": true,
+		"checkJs": true,
+
+		// this is necessary for the automatic typing of the adapter config
+		"resolveJsonModule": true,
+		"types": ["node", "mocha"],
+
+		"strict": false,
+		"noImplicitAny": false,
+		"useUnknownInCatchVariables": false
+	},
+	"include": ["**/*.js", "**/*.d.ts"],
+	"exclude": ["node_modules/**", "doc/**"]
+}

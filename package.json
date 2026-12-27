@@ -22,12 +22,12 @@
     "node": ">= 22"
   },
   "dependencies": {
-    "@iobroker/adapter-core": "^3.3.2",
+    "@iobroker/adapter-core": "^3.5.0",
     "@xmldom/xmldom": "^0.9.12",
     "fast-xml-parser": "^5.7.2",
     "neoip": "^3.1.0",
     "node-schedule": "^2.1.1",
-    "node-ssdp": "^4.0.1",
+    "node-ssdp": "^6.0.0",
     "parsexmlresponse": "^0.0.5",
     "portfinder": "^1.0.32"
   },
@@ -36,13 +36,13 @@
     "@alcalzone/release-script-plugin-iobroker": "^5.2.0",
     "@alcalzone/release-script-plugin-license": "^5.2.2",
     "@alcalzone/release-script-plugin-manual-review": "^5.2.0",
-    "@iobroker/adapter-dev": "^1.5.0",
-    "@iobroker/dev-server": "^0.8.0",
+    "@iobroker/adapter-dev": "^2.0.0",
+    "@iobroker/dev-server": "^0.9.2",
     "@iobroker/eslint-config": "^2.3.4",
-    "@iobroker/testing": "^5.3.0",
-    "@tsconfig/node22": "^22.0.6",
-    "@types/iobroker": "npm:@iobroker/types@^7.1.0",
-    "@types/node": "^25.9.9",
+    "@iobroker/testing": "^6.3.6",
+    "@tsconfig/node22": "^22.0.8",
+    "@types/iobroker": "npm:@iobroker/types@^7.2.5",
+    "@types/node": "^22.20.8",
     "typescript": "~6.0.3"
   },
   "bugs": {
