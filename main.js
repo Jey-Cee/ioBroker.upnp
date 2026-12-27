@@ -60,6 +60,7 @@ let discoveredDevices = [];
 const activeSubscriptions = {}; // store active subscriptions per service ID
 let sidPromise; // Read SIDs promise
 let globalCb; // callback for last processTasks
+let server; // SSDP server for alive/byebye messages, stopped on unload
 
 function startCronJob(cron) {
 	// console.log('Start cron JOB: ' + cron);
@@ -136,8 +137,13 @@ function startAdapter(options) {
 				delete activeSubscriptions[key];
 			});
 
-			// eslint-disable-next-line no-undef
-			server.stop(); // advertise shutting down and stop listening
+			if (showTimer) {
+				adapter.clearInterval(showTimer);
+				showTimer = null;
+			}
+			if (server) {
+				server.stop(); // advertise shutting down and stop listening
+			}
 			adapter.log.info('cleaned everything up...');
 			clearAliveAndSIDStates(callback);
 			// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -236,7 +242,7 @@ function sendBroadcast() {
 			foundIPs.push(answer);
 
 			if (answer !== answer.match(/.*dummy.xml/g)) {
-				setTimeout(() => firstDevLookup(answer), 1000);
+				adapter.setTimeout(() => firstDevLookup(answer), 1000);
 			}
 		}
 	});
@@ -1094,6 +1100,7 @@ function createServiceStateTable(result, service) {
 
 			try {
 				let allowed = path.stateVariable[i2].allowedValueList[0].allowedValue;
+				// @ts-expect-error the array is joined to a space separated string here
 				strAllowedValues = Object.keys(allowed)
 					.map(xmlAllowedValue => allowed[xmlAllowedValue])
 					.join(' ');
@@ -1312,9 +1319,9 @@ function processTasks(cb) {
 		setImmediate(_processTasks);
 		// adapter.log.debug(`Started processTasks with ${tasks.length} tasks`);
 		if (showTimer) {
-			clearInterval(showTimer);
+			adapter.clearInterval(showTimer);
 		}
-		showTimer = setInterval(() => {
+		showTimer = adapter.setInterval(() => {
 			if (tasks.length > 50) {
 				adapter.log.debug(`Tasks remaining in queue: ${tasks.length}`);
 			}
@@ -1333,7 +1340,7 @@ async function _processTasks() {
 		taskRunning = false;
 		// adapter.log.debug('All tasks processed');
 		if (showTimer) {
-			clearInterval(showTimer);
+			adapter.clearInterval(showTimer);
 			showTimer = null;
 		}
 		if (globalCb) {
@@ -1346,7 +1353,10 @@ async function _processTasks() {
 		// adapter.log.debug(`Processing task: ${task.name} (${tasks.length} remaining)`);
 
 		const timeoutPromise = new Promise((_, reject) =>
-			setTimeout(() => reject(new Error(`Task ${task.name} timed out after ${TASK_TIMEOUT}ms`)), TASK_TIMEOUT),
+			adapter.setTimeout(
+				() => reject(new Error(`Task ${task.name} timed out after ${TASK_TIMEOUT}ms`)),
+				TASK_TIMEOUT,
+			),
 		);
 
 		try {
@@ -1457,7 +1467,7 @@ async function executeTask(task) {
 function startServer() {
 	//START Server for Alive and ByeBye messages
 	// let own_uuid = 'uuid:f40c2981-7329-40b7-8b04-27f187aecfb5'; //this string is for filter message's from upnp Adapter
-	let server = new Server({ ssdpIp: '239.255.255.250' });
+	server = new Server({ ssdpIp: '239.255.255.250' });
 	// helper variables for start adding new devices
 	// let devices;
 	// Identification of upnp Adapter/ioBroker as upnp Service and it's capabilities
@@ -1554,7 +1564,7 @@ function startServer() {
 		}
 	});
 
-	setTimeout(() => server.start(), 15000);
+	adapter.setTimeout(() => server.start(), 15000);
 }
 
 // Subscribe to every service that is alive. Triggered by change alive from false/null to true.
@@ -1611,13 +1621,13 @@ function listener(eventUrl, channelID, infoSub, subKey) {
 
 	infoSub.on('subscribed', data => {
 		variableTimeout += 5;
-		setTimeout(
+		adapter.setTimeout(
 			() => adapter.setState(`${channelID}.sid`, { val: ((data && data.sid) || '').toString(), ack: true }),
 			variableTimeout,
 		);
 
-		resetTimeoutTimer && clearTimeout(resetTimeoutTimer);
-		resetTimeoutTimer = setTimeout(() => {
+		resetTimeoutTimer && adapter.clearTimeout(resetTimeoutTimer);
+		resetTimeoutTimer = adapter.setTimeout(() => {
 			variableTimeout = 0;
 			resetTimeoutTimer = null;
 		}, 100);
@@ -1627,13 +1637,13 @@ function listener(eventUrl, channelID, infoSub, subKey) {
 		// adapter.log.debug('Listener message: ' + JSON.stringify(data));
 		variableTimeout += 5;
 
-		setTimeout(
+		adapter.setTimeout(
 			() => getIDs().then(result => lookupService(data, JSON.parse(JSON.stringify(result.sids)))),
 			variableTimeout,
 		);
 
-		resetTimeoutTimer && clearTimeout(resetTimeoutTimer);
-		resetTimeoutTimer = setTimeout(() => {
+		resetTimeoutTimer && adapter.clearTimeout(resetTimeoutTimer);
+		resetTimeoutTimer = adapter.setTimeout(() => {
 			variableTimeout = 0;
 			resetTimeoutTimer = null;
 		}, 100);
@@ -1656,13 +1666,13 @@ function listener(eventUrl, channelID, infoSub, subKey) {
 		// adapter.log.info('SID: ' + JSON.stringify(sid) + ' ' + eventUrl + ' ' + _channel._id);
 		variableTimeout += 5;
 
-		setTimeout(
+		adapter.setTimeout(
 			() => adapter.setState(`${channelID}.sid`, { val: ((data && data.sid) || '').toString(), ack: true }),
 			variableTimeout,
 		);
 
-		resetTimeoutTimer && clearTimeout(resetTimeoutTimer);
-		resetTimeoutTimer = setTimeout(() => {
+		resetTimeoutTimer && adapter.clearTimeout(resetTimeoutTimer);
+		resetTimeoutTimer = adapter.setTimeout(() => {
 			variableTimeout = 0;
 			resetTimeoutTimer = null;
 		}, 100);
@@ -2019,6 +2029,7 @@ function sendCommand(id, cb) {
 					}
 
 					//convert helperBody array to string and add it to main body string
+					// @ts-expect-error the array is joined to a string here
 					helperBody = helperBody.join('').replace(/,/g, '');
 					const body = `<u:${actionName} xmlns:u="${vServiceType}">${helperBody}</u:${actionName}>`;
 
@@ -2244,7 +2255,7 @@ function main() {
 			adapter.log.debug(`Read ${result.sids.length} SIDs and ${result.alives.length} alives`);
 
 			// Filtering the Device description file addresses, timeout is necessary to wait for all answers
-			setTimeout(() => {
+			adapter.setTimeout(() => {
 				adapter.log.debug(`Found ${foundIPs.length} devices`);
 				if (adapter.config.rootXMLurl) {
 					firstDevLookup(adapter.config.rootXMLurl);
@@ -2259,7 +2270,7 @@ function main() {
 }
 
 // If started as allInOne mode => return function to create instance
-if (module.parent) {
+if (require.main !== module) {
 	module.exports = startAdapter;
 } else {
 	// or start the instance directly

@@ -1,4 +1,6 @@
 {
-    "enableAutoDiscover": "Auto-discover new devices",
-    "enableAutoSubscription": "Automatic subscription of events"
+	"enableAutoDiscover": "Auto-discover new devices",
+	"enableAutoSubscription": "Automatic subscription of events",
+	"Schedule": "Schedule",
+	"CRON rule": "CRON rule"
 }
