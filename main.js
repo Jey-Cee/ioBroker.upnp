@@ -405,6 +405,7 @@ function firstDevLookup(strLocation, cb) {
 							// START - Creating the root object of a device
 							adapter.log.debug(`Creating root element for device: ${xmlFN}`);
 
+							addParentFolder(xmlFN, xmlFN);
 							addTask({
 								name: 'setObjectNotExists',
 								id: `${xmlFN}.${xmlTypeOfDevice}`,
@@ -577,6 +578,7 @@ function firstDevLookup(strLocation, cb) {
 										}
 
 										//The SubDevice object
+										addParentFolder(xmlFN, xmlfriendlyName);
 										addTask({
 											name: 'setObjectNotExists',
 											id: `${xmlFN}.${xmlTypeOfDevice}`,
@@ -800,6 +802,8 @@ function firstDevLookup(strLocation, cb) {
 													}
 
 													//The SubDevice object
+													addParentFolder(xmlFN, xmlfriendlyName);
+													addParentFolder(`${xmlFN}.${TypeOfSubDevice}`, TypeOfSubDevice);
 													addTask({
 														name: 'setObjectNotExists',
 														id: `${xmlFN}.${TypeOfSubDevice}.${xmlTypeOfDevice}`,
@@ -902,6 +906,27 @@ function firstDevLookup(strLocation, cb) {
 			pos !== -1 && discoveredDevices.splice(pos, 1);
 			cb && cb();
 		});
+}
+
+/**
+ * Queue the creation of a folder object, so that devices below it have an existing parent object.
+ * setObjectNotExists keeps objects that already exist (e.g. a device with the same ID).
+ *
+ * @param {string} id - relative ID of the folder
+ * @param {string} name - display name of the folder
+ */
+function addParentFolder(id, name) {
+	addTask({
+		name: 'setObjectNotExists',
+		id,
+		obj: {
+			type: 'folder',
+			common: {
+				name: typeof name === 'string' && name ? name : id,
+			},
+			native: {},
+		},
+	});
 }
 
 function createServiceList(result, xmlFN, xmlTypeOfDevice, object, strLocation, strPort, path) {
